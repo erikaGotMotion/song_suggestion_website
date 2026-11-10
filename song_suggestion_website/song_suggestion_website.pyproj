@@ -23,7 +23,9 @@
   <ItemGroup>
     <Compile Include="main.py" />
     <Compile Include="website\auth.py" />
+    <Compile Include="website\lastfm.py" />
     <Compile Include="website\models.py" />
+    <Compile Include="website\recommender.py" />
     <Compile Include="website\views.py" />
     <Compile Include="website\__init__.py" />
   </ItemGroup>
