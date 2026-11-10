@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Find new artists</h1?
+<form method="POST">
+	<label for="artists">Artists you like (comma-separated or one per line):</label>
+  <textarea id="artists" name="artists" rows="5">{{ request.form.get('artists', '') }}</textarea>
+  <button type="submit">Get suggestions</button>
+</form>
+
+{% if artists %}
+  <h2>Data fetched from Last.fm (Day 1 check)</h2>
+  {% for a in artists %}
+    <div class="card">
+      <h3>{{ a.name }}</h3>
+      <p>Listeners: {{ "{:,}".format(a.listeners) }}</p>
+      <p><strong>Tags:</strong>
+        {% for tag, weight in a.tags.items() %}{{ tag }} ({{ "%.2f"|format(weight) }}){% if not loop.last %}, {% endif %}{% endfor %}
+      </p>
+      <p><strong>Similar artists:</strong>
+        {% for s in a.similar[:8] %}{{ s.name }}{% if not loop.last %}, {% endif %}{% endfor %}
+      </p>
+    </div>
+  {% endfor %}
+{% endif %}
+{% endblock %}
