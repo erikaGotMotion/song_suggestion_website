@@ -20,4 +20,3 @@ def homepage():
             if len(names) > ARTIST_MAX:
                 errors.append(f'The first {ARTIST_MAX} were the only artists used.')
                 names = names[:ARTISTS_MAX]
-                
