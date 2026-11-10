@@ -1,4 +1,6 @@
+import requests
 from flask import Blueprint, render_template, request
+from .lastfm import LastFmError, get_artist_data
 
 views = Blueprint('views', __name__)
 
@@ -19,7 +21,7 @@ def homepage():
         else:
             if len(names) > ARTIST_MAX:
                 errors.append(f'The first {ARTIST_MAX} were the only artists used.')
-                names = names[:ARTISTS_MAX]
+                names = names[:ARTIST_MAX]
 
             for name in names:
                 try:
