@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}My profile · Song Sprout{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>{{ g.user['username'] }}'s profile 💖</h1>
+
+  <h2>Artists I like 🎤</h2>
+  {% if artists %}
+    <p>
+      {% for a in artists %}
+        <form class="chip-form" method="POST" action="{{ url_for('views.remove_artist', artist_id=a['id']) }}">
+          <span class="chip">{{ a['artist_name'] }}
+            <button class="x" title="Remove" type="submit">×</button></span>
+        </form>
+      {% endfor %}
+    </p>
+    <form method="POST" action="{{ url_for('views.homepage') }}">
+      <input type="hidden" name="use_profile" value="1">
+      <button class="btn" type="submit">Get suggestions from my artists 🎶</button>
+    </form>
+  {% else %}
+    <p class="muted">Nothing saved yet. Head to the <a href="{{ url_for('views.homepage') }}">home page</a>, enter some artists or upload a playlist, and they'll show up here.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Saved suggestions 💘</h2>
+  {% if saved %}
+    <div class="grid">
+      {% for s in saved %}
+        <div class="card suggestion">
+          <h3>{{ s['artist_name'] }}</h3>
+          <div class="actions">
+            <a class="link" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query={{ s['artist_name']|urlencode }}">▶ Listen</a>
+            <form method="POST" action="{{ url_for('views.remove_saved', suggestion_id=s['id']) }}">
+              <button class="btn small ghost" type="submit">Remove</button>
+            </form>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="muted">Tap "Save 🤍" on a suggestion and it will be kept here.</p>
+  {% endif %}
+</section>
+{% endblock %}

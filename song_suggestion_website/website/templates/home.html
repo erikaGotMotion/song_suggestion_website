@@ -1,29 +1,71 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Find new artists</h1>
-<form method="POST">
-  <label for="artists">Artists you like (comma-separated or one per line):</label>
-  <textarea id="artists" name="artists" rows="5">{{ request.form.get('artists', '') }}</textarea>
-  <button type="submit">Get suggestions</button>
-</form>
+<section class="card hero">
+  <h1>Find new artists ✨</h1>
+  <p class="muted">Tell us who you love and we'll find your next favorites.</p>
+
+  <!-- enctype is REQUIRED for file uploads -->
+  <form method="POST" enctype="multipart/form-data">
+    <label for="artists">Artists you like (comma-separated or one per line)</label>
+    <textarea id="artists" name="artists" rows="4" placeholder="Aretha Franklin, Marvin Gaye, Stevie Wonder">{{ request.form.get('artists', '') }}</textarea>
+
+    <label for="playlist">…or upload a playlist <span class="muted">(.csv or .txt)</span></label>
+    <input id="playlist" type="file" name="playlist" accept=".csv,.txt">
+    <p class="hint">CSV: needs an "Artist" column (like an Exportify export). TXT: one song per line, written <code>Artist - Song</code>.</p>
+
+    {% if g.user %}
+      <label class="check"><input type="checkbox" name="save_to_profile" value="1" checked> Save these artists to my profile</label>
+    {% else %}
+      <p class="hint"><a href="{{ url_for('auth.sign_up') }}">Sign up</a> or <a href="{{ url_for('auth.login') }}">log in</a> to save your artists and favorites 💕</p>
+    {% endif %}
+
+    <button class="btn" type="submit">Get suggestions 🎶</button>
+  </form>
+</section>
 
 {% for error in errors %}
-  <p style="color: red;">{{ error }}</p>
+  <div class="flash error">{{ error }}</div>
 {% endfor %}
 
-{% if results %}
-  <h2>Data fetched from Last.fm (Day 1 check)</h2>
-  {% for a in results %}
-    <div class="card">
-      <h3>{{ a.name }}</h3>
-      <p>Listeners: {{ "{:,}".format(a.listeners) }}</p>
-      <p><strong>Tags:</strong>
-        {% for tag, weight in a.tags.items() %}{{ tag }} ({{ "%.2f"|format(weight) }}){% if not loop.last %}, {% endif %}{% endfor %}
-      </p>
-      <p><strong>Similar artists:</strong>
-        {% for s in a.similar[:8] %}{{ s.name }}{% if not loop.last %}, {% endif %}{% endfor %}
-      </p>
-    </div>
-  {% endfor %}
+{% if suggestions %}
+  <section class="card">
+    <h2>Your taste 💭</h2>
+    <p>
+      {% for tag in taste_tags %}<span class="chip">{{ tag }}</span>{% endfor %}
+    </p>
+    <p class="muted">Based on: {% for a in results %}{{ a.name }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+  </section>
+
+  <h2 class="section-title">You might love 💘</h2>
+  <div class="grid">
+    {% for s in suggestions %}
+      <div class="card suggestion">
+        <h3>{{ s.name }}</h3>
+        <p class="muted">Because you like {{ s.because|join(', ') }}</p>
+        <div class="actions">
+          <a class="link" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query={{ s.name|urlencode }}">▶ Listen</a>
+          {% if g.user %}
+            <button type="button" class="btn small save-btn" data-artist="{{ s.name }}"
+                    {% if s.name in saved_names %}disabled{% endif %}>
+              {% if s.name in saved_names %}Saved 💖{% else %}Save 🤍{% endif %}
+            </button>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
 {% endif %}
+
+<script>
+  // Save a suggestion without reloading the page
+  document.querySelectorAll('.save-btn').forEach(function (btn) {
+    btn.addEventListener('click', async function () {
+      var body = new FormData();
+      body.append('artist_name', btn.dataset.artist);
+      var res = await fetch('{{ url_for("views.save_suggestion_route") }}', { method: 'POST', body: body });
+      if (res.ok) { btn.textContent = 'Saved 💖'; btn.disabled = true; }
+      else { btn.textContent = 'Try again'; }
+    });
+  });
+</script>
 {% endblock %}

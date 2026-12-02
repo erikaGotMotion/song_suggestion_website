@@ -25,6 +25,7 @@
     <Compile Include="website\auth.py" />
     <Compile Include="website\lastfm.py" />
     <Compile Include="website\models.py" />
+    <Compile Include="website\playlist.py" />
     <Compile Include="website\recommender.py" />
     <Compile Include="website\views.py" />
     <Compile Include="website\__init__.py" />
@@ -35,8 +36,14 @@
     <Folder Include="website\templates\" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include=".env" />
+    <Content Include="requirements.txt" />
+    <Content Include="website\static\style.css" />
     <Content Include="website\templates\base.html" />
     <Content Include="website\templates\home.html" />
+    <Content Include="website\templates\login.html" />
+    <Content Include="website\templates\profile.html" />
+    <Content Include="website\templates\sign_up.html" />
   </ItemGroup>
   <Import Project="$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)\Python Tools\Microsoft.PythonTools.targets" />
   <!-- Uncomment the CoreCompile target to enable the Build command in

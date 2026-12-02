@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Log in · Song Sprout{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Welcome back 🎧</h1>
+  <form method="POST">
+    <label for="email">Email</label>
+    <input id="email" type="email" name="email" required autofocus>
+
+    <label for="password">Password</label>
+    <input id="password" type="password" name="password" required>
+
+    <button class="btn" type="submit">Log in</button>
+  </form>
+  <p class="muted">New here? <a href="{{ url_for('auth.sign_up') }}">Create an account</a></p>
+</section>
+{% endblock %}
