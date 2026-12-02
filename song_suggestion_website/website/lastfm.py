@@ -2,7 +2,7 @@ import requests
 from flask import current_app
 from .models import get_cached_artist, save_artist
 
-BASE_URL = "http://ws.audioscrobbler.com/2.0/"
+BASE_URL = "https://ws.audioscrobbler.com/2.0/"
 
 class LastFmError(Exception):
     pass
