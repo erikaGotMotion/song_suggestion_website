@@ -6,15 +6,15 @@ views = Blueprint('views', __name__)
 
 ARTIST_MAX = 5
 
-@views.route('/', methods = ['GET', 'POST'])
 
+@views.route('/', methods=['GET', 'POST'])
 def homepage():
     results = []
     errors = []
 
     if request.method == 'POST':
-        user_input = request.form.get('artists,' '')
-        names = [n.strip() for n in user_input.split(',') if n.strip()]
+        user_input = request.form.get('artists', '')
+        names = [n.strip() for n in user_input.replace('\n', ',').split(',') if n.strip()]
 
         if not names:
             errors.append('One artist name must be entered.')
@@ -31,4 +31,4 @@ def homepage():
                 except requests.exceptions.RequestException:
                     errors.append(f'Last.fm for "{name}" could not be reached, please try again.')
 
-    return render_template('home.html', results = results, errors = errors)
+    return render_template('home.html', results=results, errors=errors)

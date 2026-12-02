@@ -1,15 +1,19 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Find new artists</h1?
+<h1>Find new artists</h1>
 <form method="POST">
-	<label for="artists">Artists you like (comma-separated or one per line):</label>
+  <label for="artists">Artists you like (comma-separated or one per line):</label>
   <textarea id="artists" name="artists" rows="5">{{ request.form.get('artists', '') }}</textarea>
   <button type="submit">Get suggestions</button>
 </form>
 
-{% if artists %}
+{% for error in errors %}
+  <p style="color: red;">{{ error }}</p>
+{% endfor %}
+
+{% if results %}
   <h2>Data fetched from Last.fm (Day 1 check)</h2>
-  {% for a in artists %}
+  {% for a in results %}
     <div class="card">
       <h3>{{ a.name }}</h3>
       <p>Listeners: {{ "{:,}".format(a.listeners) }}</p>
