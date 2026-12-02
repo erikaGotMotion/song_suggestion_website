@@ -2,8 +2,7 @@ import requests
 from flask import current_app
 from .models import get_cached_artist, save_artist
 
-BASE_URL = "https://ws.audioscrobbler.com/2.0/"   # https
-HEADERS = {"User-Agent": "SongSproutStudentProject/1.0"}
+BASE_URL = "https://ws.audioscrobbler.com/2.0/"
 
 
 class LastFmError(Exception):
