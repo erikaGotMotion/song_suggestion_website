@@ -10,10 +10,10 @@
 </head>
 	<body>
 		<nav class="nav">
-			<a class="logo" href="{{ url_for('views.homepage') }}">🌱 Song Sprout</a>
+			<a class="logo" href="{{ url_for('views.homepage') }}">Song Sprout</a>
 			<div class="nav-links">
 				{% if g.user %}
-				<a href="{{ url_for('views.profile') }}">💖 {{ g.user['username'] }}</a>
+				<a href="{{ url_for('views.profile') }}">{{ g.user['username'] }}</a>
 				<a href="{{ url_for('auth.logout') }}">Log out</a>
 				{% else %}
 				<a href="{{ url_for('auth.login') }}">Log in</a>

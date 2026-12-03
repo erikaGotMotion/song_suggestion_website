@@ -16,7 +16,7 @@
     {% if g.user %}
       <label class="check"><input type="checkbox" name="save_to_profile" value="1" checked> Save these artists to my profile</label>
     {% else %}
-      <p class="hint"><a href="{{ url_for('auth.sign_up') }}">Sign up</a> or <a href="{{ url_for('auth.login') }}">log in</a> to save your artists and favorites 💕</p>
+      <p class="hint"><a href="{{ url_for('auth.sign_up') }}">Sign up</a> or <a href="{{ url_for('auth.login') }}">log in</a> to save your artists and favorites</p>
     {% endif %}
 
     <button class="btn" type="submit">Get suggestions 🎶</button>
@@ -50,7 +50,7 @@
     </form>
   </section>
 
-  <h2 class="section-title">You might love 💘</h2>
+  <h2 class="section-title">You might love</h2>
   <div class="grid" data-seeds='{{ results|map(attribute="name")|list|tojson }}'>
     {% for s in suggestions %}
       {% include "_suggestion_card.html" %}

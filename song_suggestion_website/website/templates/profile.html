@@ -2,7 +2,7 @@
 {% block title %}My profile · Song Sprout{% endblock %}
 {% block content %}
 <section class="card">
-  <h1>{{ g.user['username'] }}'s profile 💖</h1>
+  <h1>{{ g.user['username'] }}'s profile</h1>
 
   <h2>Artists I like 🎤</h2>
   {% if artists %}
@@ -24,7 +24,7 @@
 </section>
 
 <section class="card">
-  <h2>Saved suggestions 💘</h2>
+  <h2>Saved suggestions</h2>
   {% if saved %}
     <div class="grid">
       {% for s in saved %}
