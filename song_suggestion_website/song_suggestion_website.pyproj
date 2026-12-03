@@ -46,6 +46,7 @@
     <Content Include="website\templates\playlist.html" />
     <Content Include="website\templates\profile.html" />
     <Content Include="website\templates\sign_up.html" />
+    <Content Include="website\templates\_suggestion_card.html" />
   </ItemGroup>
   <Import Project="$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)\Python Tools\Microsoft.PythonTools.targets" />
   <!-- Uncomment the CoreCompile target to enable the Build command in

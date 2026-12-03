@@ -66,6 +66,13 @@ CREATE TABLE IF NOT EXISTS playlist_tracks (
     artist_name    TEXT NOT NULL,
     track_name     TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS downvoted_artists (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    artist_name    TEXT NOT NULL COLLATE NOCASE,
+    created_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (user_id, artist_name)
+);
 CREATE TABLE IF NOT EXISTS saved_suggestions (
     id                     INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id                INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -246,4 +253,24 @@ def delete_playlist(db_path, user_id, playlist_id):
         conn.execute("DELETE FROM playlist_tracks WHERE playlist_id = ?", (playlist_id,))
         conn.execute("DELETE FROM playlists WHERE id = ?", (playlist_id,))
         conn.commit()
+    conn.close()
+
+#Downvoted (hidden) artists
+def add_downvote(db_path, user_id, artist_name):
+    conn = get_connection(db_path)
+    conn.execute("INSERT OR IGNORE INTO downvoted_artists (user_id, artist_name) VALUES (?, ?)", (user_id, artist_name))
+    conn.commit()
+    conn.close()
+
+def get_downvotes(db_path, user_id):
+    conn = get_connection(db_path)
+    rows = conn.execute(
+        "SELECT id, artist_name FROM downvoted_artists WHERE user_id = ? ORDER BY created_at DESC, id DESC", (user_id,),).fetchall()
+    conn.close()
+    return rows
+
+def delete_downvote(db_path, user_id, downvote_id):
+    conn = get_connection(db_path)
+    conn.execute("DELETE FROM downvoted_artists WHERE id = ? AND user_id = ?", (downvote_id, user_id))
+    conn.commit()
     conn.close()

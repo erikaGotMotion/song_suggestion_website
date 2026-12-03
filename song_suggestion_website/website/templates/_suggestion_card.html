@@ -1,0 +1,16 @@
+<div class="card suggestion" data-artist="{{ s.name }}">
+  <h3>{{ s.name }}</h3>
+  <p class="muted">Because you like {{ s.matched_seeds|join(', ') }}</p>
+  <div class="actions">
+    <a class="link" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query={{ s.name|urlencode }}">▶ Listen</a>
+    {% if g.user %}
+      <div class="action-buttons">
+        <button type="button" class="btn small ghost downvote-btn" title="Not for me: replace this one" aria-label="Not interested in {{ s.name }}">👎</button>
+        <button type="button" class="btn small save-btn" data-artist="{{ s.name }}"
+                {% if s.name in saved_names %}disabled{% endif %}>
+          {% if s.name in saved_names %}Saved 💖{% else %}Save 🤍{% endif %}
+        </button>
+      </div>
+    {% endif %}
+  </div>
+</div>

@@ -1,10 +1,12 @@
+import json
 from flask import (Blueprint, Response, abort, current_app, flash, g, jsonify, redirect,
                    render_template, request, url_for)
 from .auth import login_required
 from .lastfm import LastFmError, get_artist_data
-from .models import (add_profile_artists, delete_playlist, delete_profile_artist, delete_saved_suggestion,
-                     get_playlist, get_playlists, get_profile_artists, get_saved_suggestions,
-                     save_playlist, save_suggestion)
+from .models import (add_downvote, add_profile_artists, delete_downvote, delete_playlist,
+                     delete_profile_artist, delete_saved_suggestion, get_downvotes, get_playlist,
+                     get_playlists, get_profile_artists, get_saved_suggestions, save_playlist,
+                     save_suggestion)
 from .playlist import PlaylistError, parse_playlist
 from .playlist_builder import (MAX_ARTISTS, build_playlist, clean_tracks,
                                tracks_to_csv, tracks_to_txt)
@@ -14,6 +16,8 @@ views = Blueprint('views', __name__)
 
 ARTIST_MAX = 5
 SEED_MAX = 10
+SHOWN = 12     # suggestions shown on screen
+SPARES = 12    # extra suggestions kept ready to swap in when one is downvoted
 
 def split_names(text):
      return [n.strip() for n in text.replace('\n', ',').split(',') if n.strip()]
@@ -25,6 +29,7 @@ def homepage():
     errors = []
     suggestions = []
     top_genre = []
+    spares = []
     saved_names = set()
 
     if g.user:
@@ -86,14 +91,16 @@ def homepage():
                 saving.append((data['name'], source))
 
         if results:
-            suggestions, top_genre = recommend(results, exclude=saved_names)
+            hidden = {r['artist_name'] for r in get_downvotes(db, g.user['id'])} if g.user else set()
+            suggestions, top_genre = recommend(results, limit=SHOWN + SPARES, exclude=saved_names | hidden)
+            spares = suggestions[SHOWN:]
+            suggestions = suggestions[:SHOWN]
 
             #Save artists in the user's profile
             if g.user and request.form.get('save_to_profile') and saving:
                 add_profile_artists(db, g.user['id'], saving)
 
-    return render_template('home.html', results = results, suggestions = suggestions, top_genre = top_genre, errors=errors, saved_names = saved_names)
-
+    return render_template('home.html', results = results, suggestions = suggestions, top_genre = top_genre, errors=errors, saved_names = saved_names, spares = spares)
 
 @views.route('/save-suggestion', methods = ['POST'])
 @login_required
@@ -114,7 +121,7 @@ def profile():
     db = current_app.config['DATABASE']
 
     return render_template('profile.html', artists=get_profile_artists(db, g.user['id']), saved=get_saved_suggestions(db, g.user['id']),
-                           playlists=get_playlists(db, g.user['id']))
+                           playlists=get_playlists(db, g.user['id']), hidden=get_downvotes(db, g.user['id']))
 
 @views.route('/profile/artist/<int:artist_id>/delete', methods = ['POST'])
 @login_required
@@ -191,4 +198,51 @@ def download_saved_playlist(playlist_id):
 @login_required
 def remove_playlist(playlist_id):
     delete_playlist(current_app.config['DATABASE'], g.user['id'], playlist_id)
+    return redirect(url_for('views.profile'))
+
+#Downvoting
+def _json_names(raw, cap=30):
+    try:
+        data = json.loads(raw or '[]')
+    except ValueError:
+        return []
+    if not isinstance(data, list):
+        return []
+    return [n.strip()[:200] for n in data if isinstance(n, str) and n.strip()][:cap]
+
+
+@views.route('/downvote', methods=['POST'])
+@login_required
+def downvote_route():
+    db = current_app.config['DATABASE']
+    name = request.form.get('artist_name', '').strip()
+    if not name:
+        return jsonify(ok=False), 400
+
+    add_downvote(db, g.user['id'], name)
+
+    #Rebuild the recommendations (artist data is cached, so this is quick) and pick ONE replacement
+    results = []
+    for seed in _json_names(request.form.get('seeds'), cap=20):
+        try:
+            results.append(get_artist_data(seed))
+        except LastFmError:
+            continue
+
+    replacement = None
+    if results:
+        exclude = set(_json_names(request.form.get('shown'), cap=60))   # already on the page
+        exclude |= {r['artist_name'] for r in get_saved_suggestions(db, g.user['id'])}
+        exclude |= {r['artist_name'] for r in get_downvotes(db, g.user['id'])}
+        picks, _ = recommend(results, limit=1, exclude=exclude)
+        replacement = picks[0] if picks else None
+
+    html = render_template('_suggestion_card.html', s=replacement, saved_names=set()) if replacement else None
+    return jsonify(ok=True, html=html)
+
+
+@views.route('/profile/hidden/<int:downvote_id>/delete', methods=['POST'])
+@login_required
+def remove_downvote(downvote_id):
+    delete_downvote(current_app.config['DATABASE'], g.user['id'], downvote_id)
     return redirect(url_for('views.profile'))

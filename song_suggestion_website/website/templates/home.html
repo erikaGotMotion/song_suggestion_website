@@ -34,10 +34,11 @@
         {% for tag in top_genre %}<span class="chip">{{ tag }}</span>{% endfor %}    </p>
     <p class="muted">Based on: {% for a in results %}{{ a.name }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
   </section>
-    <section class="card playlist-cta">
+
+  <section class="card playlist-cta">
     <h2>Turn these into a playlist 🎧</h2>
     <p class="muted">We'll pick the most popular songs from your suggested artists and mix them together.</p>
-    <form method="POST" action="{{ url_for('views.build_playlist_route') }}" class="inline-form">
+    <form id="playlist-form" method="POST" action="{{ url_for('views.build_playlist_route') }}" class="inline-form">
       {% for s in suggestions %}<input type="hidden" name="artist" value="{{ s.name }}">{% endfor %}
       <label for="per_artist" class="inline-label">Songs per artist</label>
       <select id="per_artist" name="per_artist">
@@ -48,35 +49,101 @@
       <button class="btn small" type="submit">Build my playlist 🎶</button>
     </form>
   </section>
+
   <h2 class="section-title">You might love 💘</h2>
-  <div class="grid">
+  <div class="grid" data-seeds='{{ results|map(attribute="name")|list|tojson }}'>
     {% for s in suggestions %}
-      <div class="card suggestion">
-        <h3>{{ s.name }}</h3>
-        <p class="muted">Because you like {{ s.matched_seeds|join(', ') }}</p>        <div class="actions">
-          <a class="link" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query={{ s.name|urlencode }}">▶ Listen</a>
-          {% if g.user %}
-            <button type="button" class="btn small save-btn" data-artist="{{ s.name }}"
-                    {% if s.name in saved_names %}disabled{% endif %}>
-              {% if s.name in saved_names %}Saved 💖{% else %}Save 🤍{% endif %}
-            </button>
-          {% endif %}
-        </div>
-      </div>
+      {% include "_suggestion_card.html" %}
     {% endfor %}
   </div>
+
+  <!-- spare suggestions: kept hidden, swapped in instantly when a card is downvoted -->
+  <template id="spare-cards">
+    {% for s in spares %}
+      {% include "_suggestion_card.html" %}
+    {% endfor %}
+  </template>
 {% endif %}
 
 <script>
-  // Save a suggestion without reloading the page
-  document.querySelectorAll('.save-btn').forEach(function (btn) {
-    btn.addEventListener('click', async function () {
-      var body = new FormData();
-      body.append('artist_name', btn.dataset.artist);
-      var res = await fetch('{{ url_for("views.save_suggestion_route") }}', { method: 'POST', body: body });
-      if (res.ok) { btn.textContent = 'Saved 💖'; btn.disabled = true; }
-      else { btn.textContent = 'Try again'; }
+  var grid = document.querySelector('.grid');
+  if (grid) {
+    var seeds = JSON.parse(grid.dataset.seeds);
+    var spareTemplate = document.getElementById('spare-cards');
+    var spares = spareTemplate ? Array.prototype.slice.call(spareTemplate.content.querySelectorAll('.suggestion')) : [];
+    var downvoteUrl = '{{ url_for("views.downvote_route") }}';
+
+    function swapIn(card, fresh) {
+      fresh.classList.add('pop-in');
+      card.replaceWith(fresh);
+      syncPlaylistInputs();
+    }
+
+    function shownNames() {
+      return Array.prototype.map.call(grid.querySelectorAll('.suggestion'), function (c) { return c.dataset.artist; });
+    }
+
+    // keep the "Build my playlist" form in sync with the cards on screen
+    function syncPlaylistInputs() {
+      var form = document.getElementById('playlist-form');
+      if (!form) return;
+      form.querySelectorAll('input[name="artist"]').forEach(function (i) { i.remove(); });
+      shownNames().forEach(function (name) {
+        var input = document.createElement('input');
+        input.type = 'hidden'; input.name = 'artist'; input.value = name;
+        form.prepend(input);
+      });
+    }
+
+    grid.addEventListener('click', async function (e) {
+      // Save a suggestion without reloading the page
+      var save = e.target.closest('.save-btn');
+      if (save) {
+        var body = new FormData();
+        body.append('artist_name', save.dataset.artist);
+        var res = await fetch('{{ url_for("views.save_suggestion_route") }}', { method: 'POST', body: body });
+        if (res.ok) { save.textContent = 'Saved 💖'; save.disabled = true; }
+        else { save.textContent = 'Try again'; }
+        return;
+      }
+
+      // Downvote: hide this artist for good and swap in a new suggestion
+      var down = e.target.closest('.downvote-btn');
+      if (down) {
+        var card = down.closest('.suggestion');
+        down.disabled = true;
+        var form = new FormData();
+        form.append('artist_name', card.dataset.artist);
+
+        // Fast path: a spare is ready, so swap it in right away and save the downvote in the background
+        var spare = spares.shift();
+        if (spare) {
+          swapIn(card, spare);
+          fetch(downvoteUrl, { method: 'POST', body: form }).catch(function () {});
+          return;
+        }
+
+        // Fallback: no spares left, so ask the server for one
+        form.append('seeds', JSON.stringify(seeds));
+        form.append('shown', JSON.stringify(shownNames()));
+        try {
+          var r = await fetch(downvoteUrl, { method: 'POST', body: form });
+          if (!r.ok) throw new Error('failed');
+          var data = await r.json();
+          if (data.html) {
+            var t = document.createElement('template');
+            t.innerHTML = data.html.trim();
+            swapIn(card, t.content.firstElementChild);
+          } else {
+            card.remove();   // nothing left to suggest
+            syncPlaylistInputs();
+          }
+        } catch (err) {
+          down.disabled = false;
+          down.textContent = '⚠️';
+        }
+      }
     });
-  });
+  }
 </script>
 {% endblock %}

@@ -44,6 +44,19 @@
   {% endif %}
 </section>
 <section class="card">
+  <h2>Hidden artists 👎</h2>
+  {% if hidden %}
+    <p class="muted">You won't be suggested these again. Tap × to allow one back.</p>
+    {% for h in hidden %}
+      <form class="chip-form" method="POST" action="{{ url_for('views.remove_downvote', downvote_id=h.id) }}">
+        <span class="chip">{{ h.artist_name }} <button class="x" type="submit" title="Allow again">×</button></span>
+      </form>
+    {% endfor %}
+  {% else %}
+    <p class="muted">Artists you downvote on the home page will show up here.</p>
+  {% endif %}
+</section>
+<section class="card">
   <h2>My playlists 🎧</h2>
   {% if playlists %}
     {% for p in playlists %}
