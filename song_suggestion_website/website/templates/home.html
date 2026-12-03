@@ -31,18 +31,29 @@
   <section class="card">
     <h2>Your taste 💭</h2>
     <p>
-      {% for tag in taste_tags %}<span class="chip">{{ tag }}</span>{% endfor %}
-    </p>
+        {% for tag in top_genre %}<span class="chip">{{ tag }}</span>{% endfor %}    </p>
     <p class="muted">Based on: {% for a in results %}{{ a.name }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
   </section>
-
+    <section class="card playlist-cta">
+    <h2>Turn these into a playlist 🎧</h2>
+    <p class="muted">We'll pick the most popular songs from your suggested artists and mix them together.</p>
+    <form method="POST" action="{{ url_for('views.build_playlist_route') }}" class="inline-form">
+      {% for s in suggestions %}<input type="hidden" name="artist" value="{{ s.name }}">{% endfor %}
+      <label for="per_artist" class="inline-label">Songs per artist</label>
+      <select id="per_artist" name="per_artist">
+        <option value="1">1</option>
+        <option value="2" selected>2</option>
+        <option value="3">3</option>
+      </select>
+      <button class="btn small" type="submit">Build my playlist 🎶</button>
+    </form>
+  </section>
   <h2 class="section-title">You might love 💘</h2>
   <div class="grid">
     {% for s in suggestions %}
       <div class="card suggestion">
         <h3>{{ s.name }}</h3>
-        <p class="muted">Because you like {{ s.because|join(', ') }}</p>
-        <div class="actions">
+        <p class="muted">Because you like {{ s.matched_seeds|join(', ') }}</p>        <div class="actions">
           <a class="link" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query={{ s.name|urlencode }}">▶ Listen</a>
           {% if g.user %}
             <button type="button" class="btn small save-btn" data-artist="{{ s.name }}"

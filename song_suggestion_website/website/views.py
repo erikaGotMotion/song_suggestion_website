@@ -1,8 +1,13 @@
-import requests
-from flask import Blueprint, render_template, request, current_app, flash, g, jsonify, redirect, render_template, request, url_for 
+from flask import (Blueprint, Response, abort, current_app, flash, g, jsonify, redirect,
+                   render_template, request, url_for)
+from .auth import login_required
 from .lastfm import LastFmError, get_artist_data
-from .models import add_profile_artists, delete_profile_artist, delete_saved_suggestion, get_profile_artists, get_saved_suggestions, save_suggestion 
+from .models import (add_profile_artists, delete_playlist, delete_profile_artist, delete_saved_suggestion,
+                     get_playlist, get_playlists, get_profile_artists, get_saved_suggestions,
+                     save_playlist, save_suggestion)
 from .playlist import PlaylistError, parse_playlist
+from .playlist_builder import (MAX_ARTISTS, build_playlist, clean_tracks,
+                               tracks_to_csv, tracks_to_txt)
 from .recommender import recommend
 
 views = Blueprint('views', __name__)
@@ -81,7 +86,7 @@ def homepage():
                 saving.append((data['name'], source))
 
         if results:
-            suggestions, top_genre = recommend(results)
+            suggestions, top_genre = recommend(results, exclude=saved_names)
 
             #Save artists in the user's profile
             if g.user and request.form.get('save_to_profile') and saving:
@@ -108,8 +113,8 @@ def save_suggestion_route():
 def profile():
     db = current_app.config['DATABASE']
 
-    return render_template('profile.html', artists=get_profile_artists(db, g.user['id']), saved=get_saved_suggestions(db, g.user['id']))
-
+    return render_template('profile.html', artists=get_profile_artists(db, g.user['id']), saved=get_saved_suggestions(db, g.user['id']),
+                           playlists=get_playlists(db, g.user['id']))
 
 @views.route('/profile/artist/<int:artist_id>/delete', methods = ['POST'])
 @login_required
@@ -123,4 +128,67 @@ def remove_artist(artist_id):
 @login_required
 def remove_saved(suggestion_id):
     delete_saved_suggestion(current_app.config['DATABASE'], g.user['id'], suggestion_id)
+    return redirect(url_for('views.profile'))
+
+#Playlists
+def _download(tracks, fmt, name='song-sprout-playlist'):
+    if fmt == 'txt':
+        body, mimetype, ext = tracks_to_txt(tracks), 'text/plain', 'txt'
+    else:
+        body, mimetype, ext = tracks_to_csv(tracks), 'text/csv', 'csv'
+    safe = ''.join(c if c.isalnum() or c in '-_' else '-' for c in name.lower()).strip('-') or 'playlist'
+    return Response(body, mimetype=mimetype, headers={'Content-Disposition': f'attachment; filename={safe}.{ext}'})
+
+
+@views.route('/playlist/build', methods=['POST'])
+def build_playlist_route():
+    names = request.form.getlist('artist')[:MAX_ARTISTS]
+    try:
+        per_artist = int(request.form.get('per_artist', 2))
+    except ValueError:
+        per_artist = 2
+
+    if not names:
+        flash('Get some suggestions first, then build a playlist from them.', 'error')
+        return redirect(url_for('views.homepage'))
+
+    tracks, errors = build_playlist(names, per_artist)
+    return render_template('playlist.html', tracks=tracks, errors=errors, artists=names, per_artist=per_artist)
+
+
+@views.route('/playlist/download', methods=['POST'])
+def download_playlist():
+    tracks = clean_tracks(request.form.get('tracks_json'))
+    if not tracks:
+        abort(400)
+    return _download(tracks, request.form.get('fmt', 'csv'))
+
+
+@views.route('/playlist/save', methods=['POST'])
+@login_required
+def save_playlist_route():
+    tracks = clean_tracks(request.form.get('tracks_json'))
+    name = request.form.get('name', '').strip()[:80] or 'My Song Sprout playlist'
+    if not tracks:
+        flash('That playlist was empty, so nothing was saved.', 'error')
+        return redirect(url_for('views.homepage'))
+
+    save_playlist(current_app.config['DATABASE'], g.user['id'], name, tracks)
+    flash(f'Saved "{name}" to your profile 🎧', 'success')
+    return redirect(url_for('views.profile'))
+
+
+@views.route('/profile/playlist/<int:playlist_id>/download')
+@login_required
+def download_saved_playlist(playlist_id):
+    playlist = get_playlist(current_app.config['DATABASE'], g.user['id'], playlist_id)
+    if playlist is None:
+        abort(404)
+    return _download(playlist['tracks'], request.args.get('fmt', 'csv'), playlist['name'])
+
+
+@views.route('/profile/playlist/<int:playlist_id>/delete', methods=['POST'])
+@login_required
+def remove_playlist(playlist_id):
+    delete_playlist(current_app.config['DATABASE'], g.user['id'], playlist_id)
     return redirect(url_for('views.profile'))

@@ -26,6 +26,7 @@
     <Compile Include="website\lastfm.py" />
     <Compile Include="website\models.py" />
     <Compile Include="website\playlist.py" />
+    <Compile Include="website\playlist_builder.py" />
     <Compile Include="website\recommender.py" />
     <Compile Include="website\views.py" />
     <Compile Include="website\__init__.py" />
@@ -42,6 +43,7 @@
     <Content Include="website\templates\base.html" />
     <Content Include="website\templates\home.html" />
     <Content Include="website\templates\login.html" />
+    <Content Include="website\templates\playlist.html" />
     <Content Include="website\templates\profile.html" />
     <Content Include="website\templates\sign_up.html" />
   </ItemGroup>

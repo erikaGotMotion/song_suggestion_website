@@ -1,9 +1,9 @@
 import requests
 from flask import current_app
-from .models import get_cached_artist, save_artist
+from .models import get_cached_artist, get_cached_tracks, save_artist, save_tracks
 
 BASE_URL = "https://ws.audioscrobbler.com/2.0/"
-
+HEADERS = {"User-Agent": "SongSprout/1.0 (class project)"}
 
 class LastFmError(Exception):
     pass
@@ -64,3 +64,18 @@ def get_artist_data(name):
     data = fetch_artist_from_lastfm(name)
     save_artist(db_path, name, data)
     return data
+
+def get_top_tracks(name, limit=10):
+    """Return an artist's most popular song titles (most popular first)"""
+    db_path = current_app.config["DATABASE"]
+    cached = get_cached_tracks(db_path, name)
+    if cached is not None:
+        return cached
+
+    raw = _call("artist.getTopTracks", name, limit=limit).get("toptracks", {}).get("track", [])
+    if isinstance(raw, dict):      # Last.fm returns a single dict when there is only one track
+        raw = [raw]
+    tracks = [t["name"] for t in raw if t.get("name")]
+    if tracks:                     # don't cache empty answers
+        save_tracks(db_path, name, tracks)
+    return tracks

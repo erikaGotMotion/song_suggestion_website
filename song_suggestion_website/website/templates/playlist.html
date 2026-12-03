@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Your playlist · Song Sprout{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Your playlist 🎧</h1>
+  <p class="muted">{{ tracks|length }} song{{ '' if tracks|length == 1 else 's' }} from {{ artists|length }} suggested artist{{ '' if artists|length == 1 else 's' }}.</p>
+
+  {% for error in errors %}
+    <div class="flash error">{{ error }}</div>
+  {% endfor %}
+
+  {% if tracks %}
+    <ol class="tracklist">
+      {% for t in tracks %}
+        <li>
+          <div>
+            <strong>{{ t.track }}</strong>
+            <span class="muted">{{ t.artist }}</span>
+          </div>
+          <a class="link" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query={{ (t.artist ~ ' ' ~ t.track)|urlencode }}">▶ Listen</a>
+        </li>
+      {% endfor %}
+    </ol>
+
+    <div class="playlist-actions">
+      {% for fmt in ['csv', 'txt'] %}
+        <form method="POST" action="{{ url_for('views.download_playlist') }}">
+          <input type="hidden" name="tracks_json" value='{{ tracks|tojson }}'>
+          <input type="hidden" name="fmt" value="{{ fmt }}">
+          <button class="btn small ghost" type="submit">⬇ Download .{{ fmt }}</button>
+        </form>
+      {% endfor %}
+    </div>
+
+    {% if g.user %}
+      <form method="POST" action="{{ url_for('views.save_playlist_route') }}" class="save-playlist">
+        <input type="hidden" name="tracks_json" value='{{ tracks|tojson }}'>
+        <label for="name">Save to my profile</label>
+        <div class="inline-form">
+          <input id="name" type="text" name="name" maxlength="80" placeholder="Playlist name" value="My Song Sprout playlist">
+          <button class="btn small" type="submit">Save 💖</button>
+        </div>
+      </form>
+    {% else %}
+      <p class="hint"><a href="{{ url_for('auth.sign_up') }}">Sign up</a> or <a href="{{ url_for('auth.login') }}">log in</a> to save playlists to your profile 💕</p>
+    {% endif %}
+  {% else %}
+    <p class="muted">We couldn't find songs for those artists. Try again in a moment.</p>
+  {% endif %}
+
+  <p><a href="{{ url_for('views.homepage') }}">← Back to home</a></p>
+</section>
+{% endblock %}

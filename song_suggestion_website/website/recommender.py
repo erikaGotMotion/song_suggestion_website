@@ -1,10 +1,11 @@
-def recommend(seed_artists, limit=12):
+def recommend(seed_artists, limit=12, exclude=None):
     seed_names = {s["name"].lower() for s in seed_artists}
+    excluded = {n.lower() for n in (exclude or [])}
     scores = {}
 
     for seed in seed_artists:
         for sim in seed["similar"]:
-            if sim["name"].lower() in seed_names:
+            if sim["name"].lower() in seed_names or sim["name"].lower() in excluded:
                 continue  
 
             entry = scores.setdefault(sim["name"], {"name": sim["name"], "score": 0.0, "matched_seeds": []})

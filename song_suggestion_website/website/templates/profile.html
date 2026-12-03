@@ -43,4 +43,31 @@
     <p class="muted">Tap "Save 🤍" on a suggestion and it will be kept here.</p>
   {% endif %}
 </section>
+<section class="card">
+  <h2>My playlists 🎧</h2>
+  {% if playlists %}
+    {% for p in playlists %}
+      <details class="saved-playlist">
+        <summary><strong>{{ p.name }}</strong> <span class="muted">· {{ p.tracks|length }} songs</span></summary>
+        <ol class="tracklist">
+          {% for t in p.tracks %}
+            <li>
+              <div><strong>{{ t.track }}</strong> <span class="muted">{{ t.artist }}</span></div>
+              <a class="link" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query={{ (t.artist ~ ' ' ~ t.track)|urlencode }}">▶ Listen</a>
+            </li>
+          {% endfor %}
+        </ol>
+        <div class="playlist-actions">
+          <a class="btn small ghost" href="{{ url_for('views.download_saved_playlist', playlist_id=p.id, fmt='csv') }}">⬇ .csv</a>
+          <a class="btn small ghost" href="{{ url_for('views.download_saved_playlist', playlist_id=p.id, fmt='txt') }}">⬇ .txt</a>
+          <form method="POST" action="{{ url_for('views.remove_playlist', playlist_id=p.id) }}">
+            <button class="btn small ghost" type="submit">Delete</button>
+          </form>
+        </div>
+      </details>
+    {% endfor %}
+  {% else %}
+    <p class="muted">No playlists yet. Get some suggestions on the <a href="{{ url_for('views.homepage') }}">home page</a> and tap "Build my playlist".</p>
+  {% endif %}
+</section>
 {% endblock %}

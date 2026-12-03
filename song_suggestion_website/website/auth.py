@@ -65,7 +65,7 @@ def login():
         password = request.form.get('password', '')
         user = get_user_by_email(current_app.config['DATABASE'], email)
 
-        if user is None or not check_password_hash(user['password_hash'], password):
+        if user is None or not check_password_hash(user['pass_hash'], password):
             flash('Wrong email or password.', 'error')
         else:
             session.clear()
