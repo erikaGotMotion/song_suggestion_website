@@ -11,6 +11,7 @@
     <OutputPath>.</OutputPath>
     <Name>song_suggestion_website</Name>
     <RootNamespace>song_suggestion_website</RootNamespace>
+    <TestFramework>Pytest</TestFramework>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
     <DebugSymbols>true</DebugSymbols>
@@ -22,6 +23,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="main.py" />
+    <Compile Include="test_app.py" />
     <Compile Include="website\auth.py" />
     <Compile Include="website\lastfm.py" />
     <Compile Include="website\models.py" />
@@ -38,6 +40,7 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include=".env" />
+    <Content Include="README.txt" />
     <Content Include="requirements.txt" />
     <Content Include="website\static\style.css" />
     <Content Include="website\templates\base.html" />
